@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f7a5c">
+<link rel="manifest" href="manifest.json">
+<title>Factory dashboard — Admin</title>
+<style>
+  :root{
+    --surface-0:#eef4f1; --surface-1:#ffffff; --surface-2:#f7faf8;
+    --text-primary:#1f2b27; --text-secondary:#5c6d66; --text-muted:#8fa199;
+    --border:#dde8e2; --border-strong:#c3d4cb;
+    --bg-accent:#dceee7; --text-accent:#1f7a5c; --border-accent:#4fae8a;
+    --bg-danger:#fbeceb; --text-danger:#9a3b32;
+    --bg-success:#e7f3e4; --text-success:#386b2c;
+    --bg-warning:#fbf1de; --text-warning:#8a5c12;
+    --radius:10px; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; color:var(--text-primary); padding:2rem;
+    background: radial-gradient(circle at 15% 0%, #f4f9f6 0%, var(--surface-0) 55%);
+  }
+  h1{font-size:20px; font-weight:600; margin:0; display:flex; align-items:center; gap:10px;}
+  .topbar{display:flex; justify-content:space-between; align-items:center; max-width:1180px; margin:0 auto 1.25rem; flex-wrap:wrap; gap:10px;}
+  .role-badge{font-size:12px; padding:3px 10px; border-radius:999px; background:var(--bg-accent); color:var(--text-accent); font-weight:500;}
+  select, input{font-family:inherit;}
+  .preview-select{border:0.5px solid var(--border-strong); border-radius:var(--radius); padding:6px 10px; font-size:13px; background:var(--surface-1); color:var(--text-secondary);}
+  .layout{display:grid; grid-template-columns:1fr 340px; gap:1.5rem; max-width:1180px; margin:0 auto; align-items:start;}
+  .tab-btn{background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:7px 13px;font-size:13px;cursor:pointer;color:var(--text-secondary); transition:all .15s ease;}
+  .tab-btn:hover{border-color:var(--border-accent); color:var(--text-accent);}
+  .tab-btn.active{background:var(--surface-1);color:var(--text-primary);border-color:var(--border-accent); box-shadow:0 0 0 1px var(--border-accent) inset;}
+  .panel{display:none; animation:fadeIn .25s ease;}
+  .panel.active{display:block;}
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+  .card{background:var(--surface-2); border:0.5px solid var(--border); border-radius:12px; padding:0.8rem 1rem; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; transition:box-shadow .15s ease, transform .15s ease;}
+  .card:hover{box-shadow:0 2px 10px rgba(31,122,92,0.08); transform:translateY(-1px);}
+  .metric{background:var(--surface-1); border-radius:var(--radius); padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,0.03);}
+  table{width:100%; font-size:14px; border-collapse:collapse;}
+  th{padding:6px 0; font-weight:500; text-align:left; color:var(--text-secondary);}
+  td{padding:8px 0; border-top:0.5px solid var(--border); vertical-align:middle;}
+  .pill{padding:2px 8px; border-radius:999px; font-size:12px;}
+  button{font-family:inherit;}
+  .btn{border:0.5px solid var(--border-strong); border-radius:var(--radius); padding:7px 12px; background:var(--surface-1); cursor:pointer; font-size:13px; transition:transform .08s ease, box-shadow .15s ease;}
+  .btn:active{transform:scale(0.96);}
+  .btn.primary{background:var(--text-accent); color:#fff; border-color:var(--text-accent);}
+  .btn.danger{background:var(--bg-danger); color:var(--text-danger); border-color:var(--bg-danger);}
+  .btn.small{padding:4px 9px; font-size:12px;}
+  .btn:disabled{opacity:0.5; cursor:not-allowed;}
+  input.field{width:100%; border:0.5px solid var(--border-strong); border-radius:var(--radius); padding:8px 10px; font-size:13.5px; background:var(--surface-1);}
+  .locked-note{font-size:12px; color:var(--text-muted); font-style:italic;}
+  /* presence dot */
+  .dot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:middle;}
+  .dot.online{background:#e0473e; box-shadow:0 0 0 3px rgba(224,71,62,0.15);}
+  .dot.offline{background:#b7bdb9;}
+  /* side panel */
+  .side-tabs{display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;}
+  .side-tab-btn{flex:1; min-width:90px; background:var(--surface-1); border:0.5px solid var(--border-strong); border-radius:var(--radius); padding:8px; font-size:12.5px; cursor:pointer; color:var(--text-secondary); transition:all .15s ease;}
+  .side-tab-btn.active{background:var(--bg-accent); color:var(--text-accent); border-color:var(--border-accent);}
+  .side-panel{display:none;}
+  .side-panel.active{display:block; animation:fadeIn .25s ease;}
+  .chat-box{background:var(--surface-1); border:0.5px solid var(--border); border-radius:12px; display:flex; flex-direction:column; height:460px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.03);}
+  .chat-header{padding:0.9rem 1rem; border-bottom:0.5px solid var(--border); font-weight:500; font-size:14px;}
+  .chat-messages{flex:1; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:10px;}
+  .msg{font-size:13.5px; line-height:1.5; max-width:90%; padding:8px 10px; border-radius:10px; animation:fadeIn .2s ease; white-space:pre-wrap;}
+  .msg.user{align-self:flex-end; background:var(--bg-accent); color:var(--text-accent);}
+  .msg.bot{align-self:flex-start; background:var(--surface-0); color:var(--text-primary);}
+  .chat-input{display:flex; gap:6px; padding:0.75rem; border-top:0.5px solid var(--border);}
+  .chat-input input{flex:1; border:0.5px solid var(--border-strong); border-radius:var(--radius); padding:8px 10px; font-size:13.5px;}
+  .hint{font-size:12px; color:var(--text-muted); padding:0 1rem 0.75rem;}
+  .calc-box{background:var(--surface-1); border:0.5px solid var(--border); border-radius:12px; padding:1rem; height:460px; display:flex; flex-direction:column; box-shadow:0 1px 3px rgba(0,0,0,0.03);}
+  .calc-display{background:var(--surface-2); border:0.5px solid var(--border); border-radius:var(--radius); padding:14px 12px; text-align:right; font-size:26px; font-weight:500; margin-bottom:12px; overflow-x:auto; white-space:nowrap;}
+  .calc-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; flex:1;}
+  .calc-btn{border:0.5px solid var(--border-strong); border-radius:var(--radius); background:var(--surface-0); font-size:16px; cursor:pointer; color:var(--text-primary); transition:transform .08s ease;}
+  .calc-btn:active{transform:scale(0.94);}
+  .calc-btn.op{background:var(--bg-accent); color:var(--text-accent);}
+  .calc-btn.eq{background:var(--text-accent); color:#fff;}
+  .calc-btn.clear{background:var(--bg-danger); color:var(--text-danger);}
+  /* admin */
+  .admin-form{display:grid; grid-template-columns:1.3fr 1fr 1fr auto; gap:8px; margin-bottom:1.25rem; align-items:end;}
+  .field-label{font-size:12px; color:var(--text-secondary); margin-bottom:4px; display:block;}
+  .team-row{display:grid; grid-template-columns:1.3fr 1fr 1fr auto; gap:8px; align-items:center; padding:10px 0; border-top:0.5px solid var(--border); font-size:14px;}
+  /* toast */
+  #toastHost{position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:8px; z-index:999;}
+  .toast{background:var(--text-primary); color:#fff; padding:10px 16px; border-radius:var(--radius); font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,0.15); animation:slideIn .25s ease;}
+  @keyframes slideIn{ from{opacity:0; transform:translateX(20px);} to{opacity:1; transform:translateX(0);} }
+  .clock-btn{font-size:15px; padding:14px; width:100%; border-radius:12px; margin-bottom:14px;}
+  /* modal */
+  .modal-backdrop{position:fixed; inset:0; background:rgba(20,30,26,0.4); display:none; align-items:center; justify-content:center; z-index:998;}
+  .modal-backdrop.active{display:flex;}
+  .modal{background:var(--surface-1); border-radius:14px; padding:1.25rem; width:320px; box-shadow:0 20px 50px rgba(0,0,0,0.2); animation:fadeIn .2s ease;}
+  .modal h3{margin:0 0 4px; font-size:15px;}
+  .modal .sub{font-size:12px; color:var(--text-secondary); margin:0 0 12px;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:10px;}
+  .cal-day{aspect-ratio:1; border-radius:6px; font-size:11px; display:flex; align-items:center; justify-content:center;}
+  .cal-day.present{background:var(--bg-success); color:var(--text-success);}
+  .cal-day.absent{background:var(--bg-danger); color:var(--text-danger);}
+  .cal-day.empty{background:transparent;}
+  .modal-close{width:100%; margin-top:6px;}
+  @media (max-width:820px){ .layout{grid-template-columns:1fr;} }
+</style>
+<style id="admin-custom-style"></style>
+</head>
+<body>
+<div id="toastHost"></div>
+
+<div class="modal-backdrop" id="calModalBackdrop">
+  <div class="modal">
+    <h3 id="calModalTitle">Attendance</h3>
+    <p class="sub" id="calModalSub"></p>
+    <div class="cal-grid" id="calModalGrid"></div>
+    <p style="font-size:12px; color:var(--text-secondary); margin:0 0 8px;" id="calModalSummary"></p>
+    <button class="btn primary modal-close" id="calModalClose">Close</button>
+  </div>
+</div>
+
+<div class="topbar">
+  <h1>🌻 <span id="appTitleText">Factory dashboard</span> <span class="role-badge" id="roleBadge">CEO · Admin</span></h1>
+  <div id="previewControl" style="display:flex; align-items:center; gap:8px;">
+    <span style="font-size:12px; color:var(--text-secondary);">Preview as</span>
+    <select class="preview-select" id="previewSelect">
+      <option value="admin">Admin (you)</option>
+      <option value="manager">Manager</option>
+      <option value="worker">Worker</option>
+    </select>
+  </div>
+</div>
+
+<div class="layout">
+  <div>
+    <div style="display:flex; gap:8px; margin-bottom:1.25rem; flex-wrap:wrap;" id="tabs">
+      <button class="tab-btn" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="inventory">Inventory</button>
+      <button class="tab-btn" data-tab="production">Production</button>
+      <button class="tab-btn" data-tab="maintenance">Maintenance</button>
+      <button class="tab-btn" data-tab="quality">Quality</button>
+      <button class="tab-btn" data-tab="schedule">Schedule</button>
+      <button class="tab-btn" data-tab="attendance">Attendance</button>
+      <button class="tab-btn" id="adminTabBtn" data-tab="admin">Admin</button>
+    </div>
+
+    <div id="panel-overview" class="panel">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:1.5rem;">
+        <div class="metric"><p style="font-size:13px; color:var(--text-secondary); margin:0;">Open orders</p><p style="font-size:24px; font-weight:500; margin:4px 0 0;">18</p></div>
+        <div class="metric"><p style="font-size:13px; color:var(--text-secondary); margin:0;">Low stock items</p><p style="font-size:24px; font-weight:500; margin:4px 0 0; color:var(--text-danger);">5</p></div>
+        <div class="metric"><p style="font-size:13px; color:var(--text-secondary); margin:0;">Machines down</p><p style="font-size:24px; font-weight:500; margin:4px 0 0; color:var(--text-warning);">1</p></div>
+        <div class="metric"><p style="font-size:13px; color:var(--text-secondary); margin:0;">On shift now</p><p style="font-size:24px; font-weight:500; margin:4px 0 0;" id="onShiftCount">—</p></div>
+      </div>
+      <div class="card" style="flex-direction:column; align-items:flex-start;">
+        <p style="font-weight:500; margin:0 0 8px;">Today's flags</p>
+        <p style="font-size:14px; color:var(--text-secondary); margin:0 0 6px;">Press 3 offline, waiting on part</p>
+        <p style="font-size:14px; color:var(--text-secondary); margin:0 0 6px;">Steel sheet stock below reorder point</p>
+        <p style="font-size:14px; color:var(--text-secondary); margin:0;">2 QC inspections due before 3pm</p>
+      </div>
+    </div>
+
+    <div id="panel-inventory" class="panel">
+      <table id="inventoryTable">
+        <tr><th>Item</th><th>On hand</th><th>Reorder at</th><th>Status</th></tr>
+      </table>
+    </div>
+
+    <div id="panel-production" class="panel">
+      <div class="card"><span>Order #4021 — Bracket set x500</span><span style="color:var(--text-accent);">In progress</span></div>
+      <div class="card"><span>Order #4022 — Housing assembly x120</span><span style="color:var(--text-warning);">Queued</span></div>
+      <div class="card"><span>Order #4019 — Panel weld x300</span><span style="color:var(--text-success);">Complete</span></div>
+    </div>
+
+    <div id="panel-maintenance" class="panel">
+      <div class="card"><span>Press 3</span><span style="color:var(--text-danger);">Down — part on order</span></div>
+      <div class="card"><span>CNC mill 2</span><span style="color:var(--text-warning);">Service due in 3 days</span></div>
+      <div class="card"><span>Conveyor line A</span><span style="color:var(--text-success);">Healthy</span></div>
+    </div>
+
+    <div id="panel-quality" class="panel">
+      <div class="card"><span>Batch B-118 inspection</span><span style="color:var(--text-warning);">Due 2:30pm</span></div>
+      <div class="card"><span>Batch B-117 inspection</span><span style="color:var(--text-success);">Passed</span></div>
+      <div class="card"><span>Batch B-115</span><span style="color:var(--text-danger);">Failed — 3 defects logged</span></div>
+    </div>
+
+    <div id="panel-schedule" class="panel">
+      <div class="card"><span>Morning shift (6am-2pm)</span><span>14 workers</span></div>
+      <div class="card"><span>Afternoon shift (2pm-10pm)</span><span>8 workers</span></div>
+      <div class="card"><span>Night shift (10pm-6am)</span><span style="color:var(--text-warning);">2 short-staffed</span></div>
+    </div>
+
+    <div id="panel-attendance" class="panel">
+      <div id="workerClockArea" style="display:none;">
+        <button class="btn primary clock-btn" id="clockBtn">Clock in</button>
+      </div>
+      <table id="attendanceTable">
+        <tr><th>Worker</th><th>Role</th><th>Status</th><th>Since</th><th>Calendar</th></tr>
+      </table>
+    </div>
+
+    <div id="panel-admin" class="panel">
+      <p style="font-size:13px; color:var(--text-secondary); margin:0 0 14px;">Add anyone to the app by phone number and set what they can do. Only you (CEO) can add people or change roles.</p>
+      <div class="admin-form">
+        <div><span class="field-label">Name</span><input class="field" id="newName" placeholder="e.g. Priya Shah"></div>
+        <div><span class="field-label">Phone number</span><input class="field" id="newPhone" placeholder="+91 98765 43210"></div>
+        <div><span class="field-label">Role</span>
+          <select class="field" id="newRole">
+            <option value="worker">Worker</option>
+            <option value="manager">Manager</option>
+          </select>
+        </div>
+        <button class="btn primary" id="addPersonBtn">Add</button>
+      </div>
+      <div id="teamList"></div>
+    </div>
+  </div>
+
+  <!-- Side panel: calculator + floor assistant + admin assistant -->
+  <div>
+    <div class="side-tabs">
+      <button class="side-tab-btn" data-side="calc">Calculator</button>
+      <button class="side-tab-btn" data-side="assistant">Floor assistant</button>
+      <button class="side-tab-btn" id="adminBotTabBtn" data-side="adminbot">Admin assistant</button>
+    </div>
+
+    <div id="side-calc" class="side-panel">
+      <div class="calc-box">
+        <div class="calc-display" id="calcDisplay">0</div>
+        <div class="calc-grid" id="calcGrid">
+          <button class="calc-btn clear" data-val="C">C</button>
+          <button class="calc-btn clear" data-val="back">⌫</button>
+          <button class="calc-btn op" data-val="%">%</button>
+          <button class="calc-btn op" data-val="/">÷</button>
+          <button class="calc-btn" data-val="7">7</button>
+          <button class="calc-btn" data-val="8">8</button>
+          <button class="calc-btn" data-val="9">9</button>
+          <button class="calc-btn op" data-val="*">×</button>
+          <button class="calc-btn" data-val="4">4</button>
+          <button class="calc-btn" data-val="5">5</button>
+          <button class="calc-btn" data-val="6">6</button>
+          <button class="calc-btn op" data-val="-">−</button>
+          <button class="calc-btn" data-val="1">1</button>
+          <button class="calc-btn" data-val="2">2</button>
+          <button class="calc-btn" data-val="3">3</button>
+          <button class="calc-btn op" data-val="+">+</button>
+          <button class="calc-btn" data-val="0" style="grid-column:span 2;">0</button>
+          <button class="calc-btn" data-val=".">.</button>
+          <button class="calc-btn eq" data-val="=">=</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="side-assistant" class="side-panel">
+      <div class="chat-box">
+        <div class="chat-header">Floor assistant · powered by Claude</div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg bot">Hi, I can see inventory, production, maintenance, quality, schedule, attendance and the team list. Ask me anything, e.g. "who hasn't clocked in yet?"</div>
+        </div>
+        <div class="hint">Read-only: answers questions using live app data.</div>
+        <div class="chat-input">
+          <input id="chatInput" type="text" placeholder="Ask a question...">
+          <button class="btn primary" id="sendBtn">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="side-adminbot" class="side-panel">
+      <div class="chat-box">
+        <div class="chat-header">App developer · powered by Claude</div>
+        <div class="chat-messages" id="adminChatMessages">
+          <div class="msg bot">I'm your app developer — admin-only. I can change data, colors, layout, wording, or the styling of any section on your command. Changes apply live and stick after reload. Say "reset customizations" any time to undo everything I've changed.</div>
+        </div>
+        <div class="hint">Full access: can edit app data, styling, and section content. Admin-only.</div>
+        <div class="chat-input">
+          <input id="adminChatInput" type="text" placeholder="e.g. change accent color to blue">
+          <button class="btn primary" id="adminSendBtn">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- toast ---------- */
+function showToast(msg){
+  const host = document.getElementById('toastHost');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  host.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); }, 2200);
+}
+
+/* ---------- data model ---------- */
+const CEO = { name: 'You (CEO)', phone: 'owner', role: 'admin' };
+let team = [CEO];
+let inventory = [
+  { item:'Steel sheet 2mm', onHand:120, reorder:200 },
+  { item:'M8 bolts', onHand:4300, reorder:1000 },
+  { item:'Motor housing A12', onHand:60, reorder:50 },
+  { item:'Rubber gaskets', onHand:85, reorder:150 },
+];
+let attendance = {}; // phone -> {status, since}
+let attendanceHistory = {}; // phone -> { 'YYYY-MM-DD': true/false }
+let currentRole = 'admin';
+let activeWorkerPhone = null;
+
+function dateKey(d){ return d.toISOString().slice(0,10); }
+
+function ensureHistory(){
+  const today = new Date();
+  team.filter(p=>p.role!=='admin').forEach(p=>{
+    if(!attendanceHistory[p.phone]) attendanceHistory[p.phone] = {};
+    for(let i=1;i<=27;i++){
+      const d = new Date(today); d.setDate(d.getDate()-i);
+      const key = dateKey(d);
+      if(attendanceHistory[p.phone][key] === undefined){
+        // deterministic pseudo-random based on phone+day so it's stable
+        const seed = (p.phone+key).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+        attendanceHistory[p.phone][key] = (seed % 10) > 1; // ~80% present
+      }
+    }
+  });
+}
+
+let customCss = '';
+let panelOverrides = {}; // panelName -> html string
+let appTitle = 'Factory dashboard';
+
+/* ---------- Supabase config ----------
+   Fill these in from your Supabase project (Settings -> API):
+   - SUPABASE_URL: the "Project URL"
+   - SUPABASE_ANON_KEY: the "anon public" key (safe to expose in the browser)
+*/
+const SUPABASE_URL = 'https://nussqvlhutmqhpgkgxme.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_-SJkTakPtXwbixkAEpTgMQ_RoGv0RV7';
+const CLAUDE_PROXY_URL = '/.netlify/functions/claude-proxy';
+
+async function kvGet(key){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/kv_store?key=eq.${encodeURIComponent(key)}&select=value`, {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+  });
+  if(!res.ok) throw new Error('kvGet failed: ' + res.status);
+  const data = await res.json();
+  return data.length ? data[0].value : null;
+}
+async function kvSet(key, value){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/kv_store`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify({ key, value })
+  });
+  if(!res.ok) throw new Error('kvSet failed: ' + res.status);
+}
+
+async function loadState(){
+  try{ const v = await kvGet('team-directory'); if(v) team = v; }catch(e){ console.error(e); }
+  try{ const v = await kvGet('inventory'); if(v) inventory = v; }catch(e){ console.error(e); }
+  try{ const v = await kvGet('attendance'); if(v) attendance = v; }catch(e){ console.error(e); }
+  try{ const v = await kvGet('attendance-history'); if(v) attendanceHistory = v; }catch(e){ console.error(e); }
+  try{ const v = await kvGet('custom-css'); if(v) customCss = v; }catch(e){ console.error(e); }
+  try{ const v = await kvGet('panel-overrides'); if(v) panelOverrides = v; }catch(e){ console.error(e); }
+  try{ const v = await kvGet('app-title'); if(v) appTitle = v; }catch(e){ console.error(e); }
+  ensureHistory();
+  await saveHistory();
+  renderTeam();
+  renderInventory();
+  renderAttendance();
+  applyCustomCss();
+  applyPanelOverrides();
+  applyAppTitle();
+}
+async function saveTeam(){ try{ await kvSet('team-directory', team); }catch(e){ showToast('Could not save — check connection'); } }
+async function saveInventory(){ try{ await kvSet('inventory', inventory); }catch(e){ showToast('Could not save — check connection'); } }
+async function saveAttendance(){ try{ await kvSet('attendance', attendance); }catch(e){ showToast('Could not save — check connection'); } }
+async function saveHistory(){ try{ await kvSet('attendance-history', attendanceHistory); }catch(e){ showToast('Could not save — check connection'); } }
+async function saveCustomCss(){ try{ await kvSet('custom-css', customCss); }catch(e){ showToast('Could not save — check connection'); } }
+async function savePanelOverrides(){ try{ await kvSet('panel-overrides', panelOverrides); }catch(e){ showToast('Could not save — check connection'); } }
+async function saveAppTitle(){ try{ await kvSet('app-title', appTitle); }catch(e){ showToast('Could not save — check connection'); } }
+
+function applyCustomCss(){
+  document.getElementById('admin-custom-style').textContent = customCss || '';
+}
+function applyPanelOverrides(){
+  Object.entries(panelOverrides).forEach(([panel, html])=>{
+    const el = document.getElementById('panel-' + panel);
+    if(el) el.innerHTML = html;
+  });
+}
+function applyAppTitle(){
+  const el = document.getElementById('appTitleText');
+  if(el) el.textContent = appTitle;
+}
+
+/* ---------- tabs ---------- */
+const ALL_TAB_NAMES = ['overview','inventory','production','maintenance','quality','schedule','attendance','admin'];
+const WORKER_TAB_NAMES = ['schedule','attendance'];
+const tabs = document.querySelectorAll('.tab-btn');
+const panels = document.querySelectorAll('.panel');
+function activate(name){
+  tabs.forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  panels.forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+}
+tabs.forEach(t=>t.addEventListener('click', ()=>activate(t.dataset.tab)));
+
+const sideTabs = document.querySelectorAll('.side-tab-btn');
+const sidePanels = document.querySelectorAll('.side-panel');
+function activateSide(name){
+  sideTabs.forEach(t=>t.classList.toggle('active', t.dataset.side===name));
+  sidePanels.forEach(p=>p.classList.toggle('active', p.id==='side-'+name));
+}
+sideTabs.forEach(t=>t.addEventListener('click', ()=>activateSide(t.dataset.side)));
+activateSide('calc');
+
+/* ---------- role preview ---------- */
+const previewSelect = document.getElementById('previewSelect');
+const roleBadge = document.getElementById('roleBadge');
+previewSelect.addEventListener('change', ()=>{
+  currentRole = previewSelect.value;
+  activeWorkerPhone = null;
+  if(currentRole === 'worker'){
+    const workers = team.filter(p=>p.role==='worker');
+    activeWorkerPhone = workers.length ? workers[0].phone : null;
+  }
+  applyPermissions();
+  showToast('Now previewing as ' + currentRole);
+});
+
+function applyPermissions(){
+  roleBadge.textContent = currentRole === 'admin' ? 'CEO · Admin' : currentRole === 'manager' ? 'Manager' : 'Worker';
+  document.getElementById('adminTabBtn').style.display = currentRole === 'admin' ? 'inline-block' : 'none';
+  document.getElementById('adminBotTabBtn').style.display = currentRole === 'admin' ? 'block' : 'none';
+  if(currentRole !== 'admin' && document.getElementById('side-adminbot').classList.contains('active')) activateSide('calc');
+
+  const visibleTabs = currentRole === 'worker' ? WORKER_TAB_NAMES
+    : currentRole === 'manager' ? ALL_TAB_NAMES.filter(t=>t!=='admin')
+    : ALL_TAB_NAMES;
+  tabs.forEach(t=>{
+    const show = visibleTabs.includes(t.dataset.tab);
+    t.style.display = show ? 'inline-block' : 'none';
+  });
+  const activePanel = document.querySelector('.panel.active');
+  const activeName = activePanel ? activePanel.id.replace('panel-','') : 'overview';
+  if(!visibleTabs.includes(activeName)) activate(visibleTabs[0]);
+
+  document.getElementById('workerClockArea').style.display = currentRole==='worker' ? 'block' : 'none';
+  renderInventory();
+  renderAttendance();
+}
+
+/* ---------- inventory ---------- */
+function renderInventory(){
+  const table = document.getElementById('inventoryTable');
+  if(!table) return;
+  table.innerHTML = '<tr><th>Item</th><th>On hand</th><th>Reorder at</th><th>Status</th></tr>';
+  const canEdit = currentRole === 'admin' || currentRole === 'manager';
+  inventory.forEach((row,i)=>{
+    const status = row.onHand < row.reorder ? {label:'Low', bg:'var(--bg-danger)', c:'var(--text-danger)'}
+      : row.onHand < row.reorder*1.3 ? {label:'Watch', bg:'var(--bg-warning)', c:'var(--text-warning)'}
+      : {label:'Ok', bg:'var(--bg-success)', c:'var(--text-success)'};
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${row.item}</td>
+      <td>${canEdit ? `<input class="field" style="width:80px; padding:4px 6px;" value="${row.onHand}" data-idx="${i}" />` : row.onHand}</td>
+      <td>${row.reorder}</td>
+      <td><span class="pill" style="background:${status.bg}; color:${status.c};">${status.label}</span></td>`;
+    table.appendChild(tr);
+  });
+  if(canEdit){
+    table.querySelectorAll('input[data-idx]').forEach(inp=>{
+      inp.addEventListener('change', async ()=>{
+        const idx = +inp.dataset.idx;
+        const val = parseInt(inp.value,10);
+        if(!isNaN(val)){
+          inventory[idx].onHand = val;
+          await saveInventory();
+          renderInventory();
+          showToast('Inventory updated');
+        }
+      });
+    });
+  }
+}
+
+/* ---------- team / admin ---------- */
+function phoneValid(p){ return /^[0-9+\-\s()]{7,}$/.test(p.trim()); }
+document.getElementById('addPersonBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('newName').value.trim();
+  const phone = document.getElementById('newPhone').value.trim();
+  const role = document.getElementById('newRole').value;
+  if(!name || !phone){ showToast('Enter a name and phone number'); return; }
+  if(!phoneValid(phone)){ showToast('That phone number looks off'); return; }
+  if(team.some(p=>p.phone===phone)){ showToast('That number is already added'); return; }
+  team.push({ name, phone, role });
+  await saveTeam();
+  ensureHistory(); await saveHistory();
+  document.getElementById('newName').value='';
+  document.getElementById('newPhone').value='';
+  renderTeam();
+  renderAttendance();
+  showToast(name + ' added as ' + role);
+});
+function renderTeam(){
+  const host = document.getElementById('teamList');
+  host.innerHTML = '<div class="team-row" style="font-size:12px; color:var(--text-secondary); border-top:none;"><span>Name</span><span>Phone</span><span>Role</span><span></span></div>';
+  team.forEach((p,i)=>{
+    const row = document.createElement('div');
+    row.className = 'team-row';
+    const isCEO = p.role === 'admin';
+    row.innerHTML = `<span>${p.name}</span><span>${p.phone}</span>
+      <span>${isCEO ? 'Admin (you)' : `<select class="field" style="padding:4px 6px;" data-idx="${i}">
+          <option value="worker" ${p.role==='worker'?'selected':''}>Worker</option>
+          <option value="manager" ${p.role==='manager'?'selected':''}>Manager</option>
+        </select>`}</span>
+      <span>${isCEO ? '' : `<button class="btn danger small" data-remove="${i}">Remove</button>`}</span>`;
+    host.appendChild(row);
+  });
+  host.querySelectorAll('select[data-idx]').forEach(sel=>{
+    sel.addEventListener('change', async ()=>{
+      const idx = +sel.dataset.idx;
+      team[idx].role = sel.value;
+      await saveTeam();
+      showToast('Role updated for ' + team[idx].name);
+      renderAttendance();
+    });
+  });
+  host.querySelectorAll('button[data-remove]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const idx = +btn.dataset.remove;
+      const name = team[idx].name;
+      team.splice(idx,1);
+      await saveTeam();
+      renderTeam();
+      renderAttendance();
+      showToast(name + ' removed');
+    });
+  });
+}
+
+/* ---------- attendance ---------- */
+function renderAttendance(){
+  const table = document.getElementById('attendanceTable');
+  if(!table) return;
+  table.innerHTML = '<tr><th>Worker</th><th>Role</th><th>Status</th><th>Since</th><th>Calendar</th></tr>';
+  let onShift = 0;
+  team.filter(p=>p.role!=='admin').forEach(p=>{
+    const rec = attendance[p.phone] || { status:'Not clocked in', since:'—' };
+    const isOnline = rec.status !== 'Not clocked in';
+    if(rec.status === 'On floor') onShift++;
+    const tr = document.createElement('tr');
+    const color = rec.status==='On floor' ? 'var(--text-success)' : rec.status==='On break' ? 'var(--text-warning)' : 'var(--text-muted)';
+    tr.innerHTML = `<td><span class="dot ${isOnline?'online':'offline'}"></span>${p.name}</td>
+      <td style="text-transform:capitalize;">${p.role}</td>
+      <td style="color:${color};">${rec.status}</td>
+      <td>${rec.since}</td>
+      <td><button class="btn small" data-cal="${p.phone}">View</button></td>`;
+    table.appendChild(tr);
+  });
+  document.getElementById('onShiftCount').textContent = onShift;
+  table.querySelectorAll('button[data-cal]').forEach(btn=>{
+    btn.addEventListener('click', ()=>openCalendar(btn.dataset.cal));
+  });
+
+  const clockBtn = document.getElementById('clockBtn');
+  if(clockBtn && activeWorkerPhone){
+    const rec = attendance[activeWorkerPhone];
+    const isIn = rec && rec.status === 'On floor';
+    clockBtn.textContent = isIn ? 'Clock out' : 'Clock in';
+    clockBtn.onclick = async ()=>{
+      const now = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      attendance[activeWorkerPhone] = isIn ? { status:'Not clocked in', since:'—' } : { status:'On floor', since:now };
+      if(!isIn){
+        if(!attendanceHistory[activeWorkerPhone]) attendanceHistory[activeWorkerPhone] = {};
+        attendanceHistory[activeWorkerPhone][dateKey(new Date())] = true;
+        await saveHistory();
+      }
+      await saveAttendance();
+      renderAttendance();
+      showToast(isIn ? 'Clocked out' : 'Clocked in at ' + now);
+    };
+  }
+}
+
+/* ---------- calendar modal ---------- */
+function openCalendar(phone){
+  const person = team.find(p=>p.phone===phone);
+  if(!person) return;
+  const hist = attendanceHistory[phone] || {};
+  document.getElementById('calModalTitle').textContent = person.name;
+  const today = new Date();
+  const month = today.getMonth(), year = today.getFullYear();
+  document.getElementById('calModalSub').textContent = today.toLocaleString('default',{month:'long'}) + ' ' + year;
+  const grid = document.getElementById('calModalGrid');
+  grid.innerHTML = '';
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  ['S','M','T','W','T','F','S'].forEach(d=>{
+    const el = document.createElement('div');
+    el.style.fontSize='10px'; el.style.textAlign='center'; el.style.color='var(--text-muted)';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+  for(let i=0;i<firstDay;i++){
+    const el = document.createElement('div'); el.className='cal-day empty'; grid.appendChild(el);
+  }
+  let presentCount = 0, trackedCount = 0;
+  for(let d=1; d<=daysInMonth; d++){
+    const dateObj = new Date(year, month, d);
+    const key = dateKey(dateObj);
+    const el = document.createElement('div');
+    if(dateObj > today){
+      el.className = 'cal-day empty';
+    } else if(hist[key] === undefined){
+      el.className = 'cal-day empty';
+    } else {
+      trackedCount++;
+      const present = hist[key];
+      if(present) presentCount++;
+      el.className = 'cal-day ' + (present ? 'present' : 'absent');
+    }
+    el.textContent = d;
+    grid.appendChild(el);
+  }
+  document.getElementById('calModalSummary').textContent =
+    trackedCount ? `${presentCount} of ${trackedCount} tracked days present this month.` : 'No attendance history yet.';
+  document.getElementById('calModalBackdrop').classList.add('active');
+}
+document.getElementById('calModalClose').addEventListener('click', ()=>{
+  document.getElementById('calModalBackdrop').classList.remove('active');
+});
+document.getElementById('calModalBackdrop').addEventListener('click', (e)=>{
+  if(e.target.id === 'calModalBackdrop') document.getElementById('calModalBackdrop').classList.remove('active');
+});
+
+/* ---------- calculator ---------- */
+const calcDisplay = document.getElementById('calcDisplay');
+let calcExpr = '';
+document.getElementById('calcGrid').addEventListener('click', (e) => {
+  const btn = e.target.closest('.calc-btn');
+  if(!btn) return;
+  const val = btn.dataset.val;
+  if(val === 'C'){ calcExpr = ''; }
+  else if(val === 'back'){ calcExpr = calcExpr.slice(0, -1); }
+  else if(val === '='){
+    try{
+      const result = Function('"use strict"; return (' + calcExpr.replace(/%/g,'/100') + ')')();
+      calcExpr = Number.isFinite(result) ? String(Math.round(result * 1e8) / 1e8) : 'Error';
+    } catch(err){ calcExpr = 'Error'; }
+  } else {
+    calcExpr += val;
+  }
+  calcDisplay.textContent = calcExpr === '' ? '0' : calcExpr;
+});
+
+/* ---------- shared app context builder ---------- */
+function buildAppContext(){
+  return JSON.stringify({
+    inventory,
+    production: [
+      {order:'#4021', item:'Bracket set', qty:500, status:'In progress'},
+      {order:'#4022', item:'Housing assembly', qty:120, status:'Queued'},
+      {order:'#4019', item:'Panel weld', qty:300, status:'Complete'},
+    ],
+    maintenance: [
+      {machine:'Press 3', status:'Down — part on order'},
+      {machine:'CNC mill 2', status:'Service due in 3 days'},
+      {machine:'Conveyor line A', status:'Healthy'},
+    ],
+    quality: [
+      {batch:'B-118', status:'Due 2:30pm'},
+      {batch:'B-117', status:'Passed'},
+      {batch:'B-115', status:'Failed — 3 defects logged'},
+    ],
+    team: team.map(p=>({name:p.name, phone:p.phone, role:p.role})),
+    attendance: Object.fromEntries(team.filter(p=>p.role!=='admin').map(p=>[p.name, (attendance[p.phone]||{status:'Not clocked in'}).status])),
+    viewerRole: currentRole,
+  });
+}
+
+/* ---------- floor assistant (read-only) ---------- */
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+let history = [];
+function addMessage(container, role, text){
+  const div = document.createElement('div');
+  div.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+  div.textContent = text;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+async function sendMessage(){
+  const text = chatInput.value.trim();
+  if(!text) return;
+  addMessage(chatMessages, 'user', text);
+  chatInput.value = '';
+  sendBtn.disabled = true;
+  const thinkingEl = addMessage(chatMessages, 'bot', 'Thinking...');
+  const systemPrompt = 'You are a floor assistant embedded in a factory management app, connected via the Claude API. ' +
+    'You can see the live app data below as JSON — use it to answer accurately instead of guessing. You are read-only: you cannot make changes. ' +
+    'The person asking has the role: ' + currentRole + '. Keep answers short and practical.\n\nAPP DATA:\n' + buildAppContext();
+  history.push({ role: 'user', content: text });
+  try{
+    const response = await fetch(CLAUDE_PROXY_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ system: systemPrompt, messages: history })
+    });
+    const data = await response.json();
+    const replyText = (data.content||[]).map(b=>b.type==='text'?b.text:'').filter(Boolean).join('\n') || 'Sorry, I could not process that.';
+    thinkingEl.textContent = replyText;
+    history.push({ role: 'assistant', content: replyText });
+  } catch(err){
+    thinkingEl.textContent = 'Something went wrong reaching the assistant. Try again.';
+  } finally { sendBtn.disabled = false; }
+}
+sendBtn.addEventListener('click', sendMessage);
+chatInput.addEventListener('keydown', e => { if(e.key === 'Enter') sendMessage(); });
+
+/* ---------- admin assistant (full access, can act) ---------- */
+const adminChatMessages = document.getElementById('adminChatMessages');
+const adminChatInput = document.getElementById('adminChatInput');
+const adminSendBtn = document.getElementById('adminSendBtn');
+let adminHistory = [];
+
+async function applyAdminAction(action){
+  try{
+    if(action.action === 'set_accent_color' && action.value){
+      document.documentElement.style.setProperty('--text-accent', action.value);
+      document.documentElement.style.setProperty('--border-accent', action.value);
+      showToast('Accent color updated');
+    } else if(action.action === 'add_inventory_item'){
+      inventory.push({ item: action.item, onHand: Number(action.onHand)||0, reorder: Number(action.reorder)||0 });
+      await saveInventory(); renderInventory();
+      showToast('Added ' + action.item + ' to inventory');
+    } else if(action.action === 'remove_inventory_item'){
+      inventory = inventory.filter(i=>i.item.toLowerCase() !== String(action.item).toLowerCase());
+      await saveInventory(); renderInventory();
+      showToast('Removed ' + action.item + ' from inventory');
+    } else if(action.action === 'add_team_member'){
+      if(!team.some(p=>p.phone===action.phone)){
+        team.push({ name: action.name, phone: action.phone, role: action.role || 'worker' });
+        await saveTeam(); ensureHistory(); await saveHistory(); renderTeam(); renderAttendance();
+        showToast('Added ' + action.name);
+      }
+    } else if(action.action === 'remove_team_member'){
+      team = team.filter(p=>p.phone !== action.phone);
+      await saveTeam(); renderTeam(); renderAttendance();
+      showToast('Removed team member');
+    } else if(action.action === 'set_css'){
+      customCss = String(action.css || '');
+      await saveCustomCss(); applyCustomCss();
+      showToast('Styling updated');
+    } else if(action.action === 'set_panel_html'){
+      if(action.panel && typeof action.html === 'string'){
+        panelOverrides[action.panel] = action.html;
+        await savePanelOverrides(); applyPanelOverrides();
+        showToast('Updated ' + action.panel + ' section');
+      }
+    } else if(action.action === 'rename_app_title'){
+      appTitle = String(action.title || appTitle);
+      await saveAppTitle(); applyAppTitle();
+      showToast('Renamed app');
+    } else if(action.action === 'reset_customizations'){
+      customCss = ''; panelOverrides = {}; appTitle = 'Factory dashboard';
+      await saveCustomCss(); await savePanelOverrides(); await saveAppTitle();
+      applyCustomCss(); applyAppTitle();
+      location.reload();
+    }
+  }catch(e){ console.error(e); }
+}
+
+async function sendAdminMessage(){
+  const text = adminChatInput.value.trim();
+  if(!text) return;
+  addMessage(adminChatMessages, 'user', text);
+  adminChatInput.value = '';
+  adminSendBtn.disabled = true;
+  const thinkingEl = addMessage(adminChatMessages, 'bot', 'Thinking...');
+
+  const systemPrompt = 'You are the app developer for a factory management app, connected via the Claude API, working directly for the CEO/admin who owns it. ' +
+    'You have full access to see and modify the app: data, styling, layout, and wording of any section. The CEO relies on you to make real changes, not just suggestions. ' +
+    'You can see the live app data below as JSON.\n\n' +
+    'To make a change, include exactly one block in your reply formatted as:\n' +
+    '<<ACTION>>{"action":"...", ...fields}<<END>>\n' +
+    'Supported actions:\n' +
+    '- set_accent_color {"value":"#hexcolor"} — changes the main accent color used across buttons and highlights\n' +
+    '- add_inventory_item {"item":"name","onHand":number,"reorder":number}\n' +
+    '- remove_inventory_item {"item":"name"}\n' +
+    '- add_team_member {"name":"...","phone":"...","role":"worker or manager"}\n' +
+    '- remove_team_member {"phone":"..."}\n' +
+    '- rename_app_title {"title":"new app name"}\n' +
+    '- set_css {"css":"raw CSS rules as a single string"} — use CSS variables already defined on :root (--surface-0, --surface-1, --surface-2, --text-primary, --text-secondary, --text-muted, --border, --border-strong, --bg-accent, --text-accent, --border-accent, --bg-danger, --text-danger, --bg-success, --text-success, --bg-warning, --text-warning, --radius) or normal selectors like .card, .btn, h1, body. Always send the FULL desired custom CSS (not a diff), since each call replaces the previous custom CSS entirely.\n' +
+    '- set_panel_html {"panel":"overview|inventory|production|maintenance|quality|schedule|attendance|admin","html":"raw HTML"} — replaces everything inside that section. Only use this for real layout/content changes the admin asked for, and avoid removing table/button ids you were not asked to remove, since some sections re-render dynamically.\n' +
+    '- reset_customizations {} — reverts all styling, section, and title changes back to default. Use only when explicitly asked to reset/undo everything.\n' +
+    'Only include an ACTION block when the admin actually asked for a change. Otherwise just answer normally. ' +
+    'Keep replies short and confirm plainly what you changed.\n\nAPP DATA:\n' + buildAppContext();
+
+  adminHistory.push({ role: 'user', content: text });
+  try{
+    const response = await fetch(CLAUDE_PROXY_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ system: systemPrompt, messages: adminHistory })
+    });
+    const data = await response.json();
+    let replyText = (data.content||[]).map(b=>b.type==='text'?b.text:'').filter(Boolean).join('\n') || 'Sorry, I could not process that.';
+
+    const match = replyText.match(/<<ACTION>>([\s\S]*?)<<END>>/);
+    if(match){
+      try{
+        const action = JSON.parse(match[1]);
+        await applyAdminAction(action);
+      }catch(e){ console.error('Bad action JSON', e); }
+      replyText = replyText.replace(match[0], '').trim() || 'Done.';
+    }
+    thinkingEl.textContent = replyText;
+    adminHistory.push({ role: 'assistant', content: replyText });
+  } catch(err){
+    thinkingEl.textContent = 'Something went wrong reaching the assistant. Try again.';
+  } finally { adminSendBtn.disabled = false; }
+}
+adminSendBtn.addEventListener('click', sendAdminMessage);
+adminChatInput.addEventListener('keydown', e => { if(e.key === 'Enter') sendAdminMessage(); });
+
+/* ---------- PWA install ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+
+/* ---------- init ---------- */
+activate('overview');
+loadState().then(applyPermissions);
+</script>
+</body>
+</html>
