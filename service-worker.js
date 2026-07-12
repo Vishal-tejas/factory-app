@@ -1,6 +1,6 @@
 const CACHE_NAME = 'factory-dashboard-v1';
 const ASSETS = [
-  './factory_dashboard_pro.html',
+  './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
